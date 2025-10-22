@@ -1,58 +1,171 @@
-﻿using Newtonsoft.Json;
+﻿using ArgumentParser;
+using Phonebook;
+
 namespace _2025_2026;
 
 class Program
 {
-    public static List<Student> Students = [];
-    public static Student Student;
-    public static List<Animal> Zoo = [];
-    static void Main()
+    private static int height = 0;
+    private static int width = 0;
+
+    private static void SetHeight(string s)
     {
-        string json = File.ReadAllText("info.txt");
-        Students = JsonConvert.DeserializeObject<List<Student>>(json);
-
-        Zoo.Add(new Cat());
-        Zoo.Add(new Cat());
-        Zoo.Add(new Dog());
-
-        for (int i = 0; i < Zoo.Count; i++)
-        {
-            Zoo[i].Voice();
-        }
-
-        string allInfo = "";
-        for (int i = 0; i < Students.Count; i++)
-        {
-            allInfo += PrintStudentInfo(Students[i]);
-        }
-
-        PrintToFile("info.txt", JsonConvert.SerializeObject(Students, Formatting.Indented));
+        int.TryParse(s, out height);
     }
 
-    static string PrintStudentInfo(Student student)
+    private static void SetWidth(string s)
     {
-        string info =
-            $"ID:{student.Id}\nName:{student.Name}\n" +
-            $"Age:{student.Age}\n";
-        for (int i = 0; i < student.Grades.Count; i++)
-        {
-            KeyValuePair<string, float> pair = student.Grades.ElementAt(i);
-            info += $"Subject name: {pair.Key} -> {pair.Value}\n";
-        }
-        info += $"Average: {student.GetAverageGrade()}\n";
-        Console.Write(info);
-
-        return info;
+        int.TryParse(s, out width);
     }
 
-    public static void PrintToFile(string filePath, string content)
+    private static double[,] CreateArray()
     {
-        if (File.Exists(filePath))
+        double[,] data = new double[width, height];
+        for (int i = 0; i < width; i++)
         {
-            Console.WriteLine("File already exists, overwriting!!!");
+            for (int j = 0; j < height; j++)
+            {
+                data[i, j] = Random.Shared.NextDouble();
+            }
         }
 
-        File.WriteAllText(filePath, content);
+        return data;
+    }
+
+    private static void Print2dArray(double[,] data)
+    {
+        string array = "";
+        for (int i = 0; i < data.GetLength(0); i++)
+        {
+            for (int j = 0; j < data.GetLength(1); j++)
+            {
+                array += $" {data[i, j].ToString("f3").Replace(",", ".")} ";
+            }
+            array += "\n";
+        }
+        Console.WriteLine(array);
+    }
+    private static void SetArgsList()
+    {
+        Argument.ArgsList.Add(new Argument("", "", "help", "-h", "Shows description for all arguments."));
+        Argument.ArgsList.Add(new Argument("", "int", "width", "-wi", "Sets width of table."));
+        Argument.ArgsList.Add(new Argument("", "int", "height", "-he", "Sets height of table."));
+        Argument.ArgsList.Add(new Argument("", "string", "ContactName", "-name", "Sets name of contact."));
+        Argument.ArgsList.Add(new Argument("", "string", "ContactNo", "-number", "Sets phone number of contact."));
+        Argument.ArgsList.Add(new Argument("", "string", "ContactEmail", "-email", "Sets email of contact."));
+        Argument.ArgsList.Add(new Argument("", "string", "ShowContacts", "-show", "Shows all contacts."));
+        Argument.ArgsList.Add(new Argument("", "string", "Check for existing contacts", "-path", "Uses path to check for contacts. If empty, checks \"contacts.txt\""));
+    }
+
+    private static void ProcessArgument(string[] input,
+        int idx, string cmd, ArgumentCallback callback)
+    {
+        // check if argument command exists in the list
+        foreach (var argument in Argument.ArgsList)
+        {
+            if (argument.Cmd == cmd)
+            {
+                // special case for help
+                if (argument.Cmd == "-h" ||
+                    argument.Cmd == "-show")
+                {
+                    callback("");
+                    return;
+                }
+
+                // call callback for the next index in the array
+                if (idx < input.Length)
+                    callback(input[idx + 1]);
+                else if (idx == input.Length)
+                    callback(input[idx]);
+                else
+                    throw new IndexOutOfRangeException();
+            }
+        }
+    }
+
+    private static void ShowHelp(string s)
+    {
+        string details = "";
+        foreach (var argument in Argument.ArgsList)
+        {
+            details += argument.GetDetails() + "\n\n";
+        }
+
+        Console.WriteLine(details);
+    }
+
+    // contacts
+    private static string Name = "";
+    private static string PhoneNumber = "";
+    private static string Email = "";
+    private static string path = "";
+    private static void SetName(string s)
+    {
+        Name = s;
+    }
+
+    private static void SetPhoneNo(string s)
+    {
+        PhoneNumber = s;
+    }
+
+    private static void SetEmail(string s)
+    {
+        Email = s;
+    }
+
+    private static void ShowContacts(string s)
+    {
+        string everything = "";
+        foreach (Contact contact in Contact.ContactList)
+        {
+            everything += contact.ShowInfo() + "\n";
+        }
+
+        Console.WriteLine(everything);
+    }
+
+    private static void CheckForContacts(string s)
+    {
+        Contact.CheckForExistingContacts(s);
+        path = s;
+    }
+    public static int Main(string[] args)
+    {
+        CheckForContacts("");
+        SetArgsList();
+
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i].Equals("-h"))
+                ProcessArgument(args, i, args[i], ShowHelp);
+            else if (args[i].Equals("-he"))
+                ProcessArgument(args, i, args[i], SetHeight);
+            else if (args[i].Equals("-wi"))
+                ProcessArgument(args, i, args[i], SetWidth);
+            else if (args[i].Equals("-name"))
+                ProcessArgument(args, i, args[i], SetName);
+            else if (args[i].Equals("-number"))
+                ProcessArgument(args, i, args[i], SetPhoneNo);
+            else if (args[i].Equals("-email"))
+                ProcessArgument(args, i, args[i], SetEmail);
+            else if (args[i].Equals("-show"))
+                ProcessArgument(args, i, args[i], ShowContacts);
+            else if (args[i].Equals("-path"))
+                ProcessArgument(args, i, args[i], CheckForContacts);
+        }
+        if (!string.IsNullOrWhiteSpace(Name) &&
+            !string.IsNullOrWhiteSpace(Email) &&
+            !string.IsNullOrWhiteSpace(PhoneNumber))
+        {
+            Contact contact = new Contact(Name, Email, PhoneNumber);
+            Contact.ContactList.Add(contact);
+            Contact.SaveContacts(path);
+        }
+        //Print2dArray(CreateArray());
+
+        return 0;
     }
 }
 
@@ -131,3 +244,55 @@ public class Dog : Animal
         Console.WriteLine("Woof\n");
     }
 }
+
+//public static List<Student> Students = [];
+//public static Student Student;
+//public static List<Animal> Zoo = [];
+//static void Main()
+//{
+//    string json = File.ReadAllText("info.txt");
+//    Students = JsonConvert.DeserializeObject<List<Student>>(json);
+
+//    Zoo.Add(new Cat());
+//    Zoo.Add(new Cat());
+//    Zoo.Add(new Dog());
+
+//    for (int i = 0; i < Zoo.Count; i++)
+//    {
+//        Zoo[i].Voice();
+//    }
+
+//    string allInfo = "";
+//    for (int i = 0; i < Students.Count; i++)
+//    {
+//        allInfo += PrintStudentInfo(Students[i]);
+//    }
+
+//    PrintToFile("info.txt", JsonConvert.SerializeObject(Students, Formatting.Indented));
+//}
+
+//static string PrintStudentInfo(Student student)
+//{
+//    string info =
+//        $"ID:{student.Id}\nName:{student.Name}\n" +
+//        $"Age:{student.Age}\n";
+//    for (int i = 0; i < student.Grades.Count; i++)
+//    {
+//        KeyValuePair<string, float> pair = student.Grades.ElementAt(i);
+//        info += $"Subject name: {pair.Key} -> {pair.Value}\n";
+//    }
+//    info += $"Average: {student.GetAverageGrade()}\n";
+//    Console.Write(info);
+
+//    return info;
+//}
+
+//public static void PrintToFile(string filePath, string content)
+//{
+//    if (File.Exists(filePath))
+//    {
+//        Console.WriteLine("File already exists, overwriting!!!");
+//    }
+
+//    File.WriteAllText(filePath, content);
+//}
