@@ -7,6 +7,17 @@ class Program
 {
     private static int height = 0;
     private static int width = 0;
+    private static double p = 5;
+    private static void Something(double d)
+    {
+        p+=d;
+    }
+
+    private double Something1(double d)
+    {
+        p+=d;
+        return p;
+    }
 
     private static void SetHeight(string s)
     {
@@ -131,8 +142,22 @@ class Program
         Contact.CheckForExistingContacts(s);
         path = s;
     }
+
     public static int Main(string[] args)
     {
+        Observer.Action += Something;
+        Observer.Action += Something;
+        Observer.Action += Something;
+        Observer.Action += Something;
+        Observer.Action += Something;
+
+        Observer.Action += (double _) => { Console.WriteLine(p); };
+
+        Observer.Action?.Invoke(5.0);
+
+        Observer.SomeEvent += Observer_SomeEvent;
+        Observer.SomeEvent += Observer_SomeEvent;
+        Observer.Invoke("0.5");
         CheckForContacts("");
         SetArgsList();
 
@@ -166,6 +191,11 @@ class Program
         //Print2dArray(CreateArray());
 
         return 0;
+    }
+
+    private static float Observer_SomeEvent(string s)
+    {
+       return float.Parse(s);
     }
 }
 
